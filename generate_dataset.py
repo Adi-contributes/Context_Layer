@@ -10,7 +10,7 @@ MINUTES_PER_DAY = 24 * 60
 TOTAL_MINUTES = DAYS * MINUTES_PER_DAY
 START_TIME = datetime(2026, 1, 1, 0, 0)
 
-# Initialize data arrays
+# Initialize data darrays
 times = [START_TIME + timedelta(minutes=i) for i in range(TOTAL_MINUTES)]
 cpu_util = np.zeros(TOTAL_MINUTES)
 cpu_load = np.zeros(TOTAL_MINUTES)
@@ -91,12 +91,12 @@ for day, scenario in zip(failure_days, failure_scenarios):
                 failure_type[idx] = 'Out_Of_Memory'
 
     elif scenario == 'network_ddos':
-        # Sudden spike over 20 mins
-        duration = 20
+        # Sudden spike over 2 mins
+        duration = 2
         for j in range(duration):
             idx = start_idx + j
             if idx >= TOTAL_MINUTES: break
-            progress = j / duration
+            progress = (j + 1) / duration # Fix to ensure it maxes out at the end
             
             net_bw[idx] = min(10000, net_bw[idx] + progress * 9000)
             net_tcp_retrans[idx] += progress * 1000 # Connections start dropping

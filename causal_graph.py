@@ -22,6 +22,7 @@ NODES = {
     "CPU Utilization":                {"level": 2},
     "Memory Usage":                   {"level": 2},
     "Network Bandwidth":              {"level": 2},
+    "Network Bandwidth Acceleration": {"level": 2},
     "Database Dependencies":          {"level": 2},
 
     # Level 3: Secondary Metrics
@@ -58,6 +59,7 @@ EDGES = [
     ("Organic Traffic Surge",        "Database Dependencies",        False),
     ("Malicious Traffic (DDoS)",     "CPU Utilization",              False),
     ("Malicious Traffic (DDoS)",     "Network Bandwidth",            False),
+    ("Malicious Traffic (DDoS)",     "Network Bandwidth Acceleration",False),
     ("Malicious Traffic (DDoS)",     "Database Dependencies",        False),
     ("Bad Code Deployment",          "CPU Utilization",              False),
     ("Bad Code Deployment",          "Memory Usage",                 False),
@@ -77,6 +79,7 @@ EDGES = [
     ("Network Bandwidth",            "TCP Retransmits",              False),
     ("Network Bandwidth",            "Health Check Timeouts",        False),
     ("Network Bandwidth",            "Connection Pool Depletion",    False),
+    ("Network Bandwidth Acceleration", "TCP Retransmits",            False),
     ("Database Dependencies",        "Connection Pool Depletion",    False),
     ("Database Dependencies",        "Disk I/O & Queue Length",      False),
 

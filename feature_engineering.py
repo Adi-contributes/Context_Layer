@@ -32,9 +32,9 @@ df['Will_Fail_in_60m'] = (df['Minutes_to_Failure'] <= 60).astype(int)
 print("Phase 2b: Feature Engineering (Adding rolling context)...")
 
 features_to_roll = [
-    'CPU_Util_%', 'CPU_LoadAvg', 'Mem_Used_%', 'Swap_Used_%', 
-    'Disk_IOPS', 'Disk_Queue_Len', 'Net_Bandwidth_Mbps', 'Net_TCP_Retrans',
-    'Log_Info_Count', 'Log_Warn_Count', 'Log_Error_Count'
+    'cpu_cores_utilization', 'memory_utilization', 'net_rx_bytes_per_second',
+    'avg_db_resp_time', 'error_rate', 'total_request', 'latency_percentile99',
+    'error_count', 'net_errors_per_second'
 ]
 
 # We calculate the 5-minute and 15-minute moving averages and volatility (std dev)
@@ -45,6 +45,15 @@ for col in features_to_roll:
     
     # 15-Minute context
     df[f'{col}_15m_avg'] = df[col].rolling(window=15, min_periods=1).mean().round(2)
+
+print("Phase 2c: Calculating Double Derivative (Acceleration) for DDoS Detection...")
+# 1st Derivative: Velocity (Change per minute)
+df['Net_BW_Velocity'] = df['net_rx_bytes_per_second'].diff().fillna(0)
+
+# 2nd Derivative: Acceleration (Change in Velocity per minute)
+# We take the absolute value or clip to positive because a massive sudden drop could also have a huge negative acceleration
+# But for stress, we only care about explosive growth.
+df['net_bw_accel'] = df['Net_BW_Velocity'].diff().fillna(0).clip(lower=0).round(2)
 
 print("Saving engineered dataset...")
 output_path = os.path.join(os.getcwd(), 'ews_features_dataset.csv')

@@ -61,10 +61,11 @@ class ServerDigitalTwin(nn.Module):
         "Operator Misconfiguration": {"level": 1, "metric_key": "misconfig_flag",    "healthy_max": 0.0, "critical_threshold": 0.5, "unit": "flag"},
 
         # --- Level 2: Primary Vectors ---
-        "CPU Utilization":       {"level": 2, "metric_key": "cpu_util_pct",       "healthy_max": 70.0, "critical_threshold": 85.0, "unit": "%"},
-        "Memory Usage":          {"level": 2, "metric_key": "mem_used_pct",        "healthy_max": 85.0, "critical_threshold": 95.0, "unit": "% used"},
-        "Network Bandwidth":     {"level": 2, "metric_key": "net_bw_pct",          "healthy_max": 60.0, "critical_threshold": 80.0, "unit": "% capacity"},
-        "Database Dependencies": {"level": 2, "metric_key": "db_query_latency_ms", "healthy_max": 100.0, "critical_threshold": 500.0, "unit": "ms"},
+        "CPU Utilization":       {"level": 2, "metric_key": "cpu_cores_utilization",       "healthy_max": 2.0, "critical_threshold": 5.0, "unit": "cores"},
+        "Memory Usage":          {"level": 2, "metric_key": "memory_utilization",        "healthy_max": 50.0, "critical_threshold": 85.0, "unit": "% used"},
+        "Network Bandwidth":     {"level": 2, "metric_key": "net_rx_bytes_per_second",          "healthy_max": 1000.0, "critical_threshold": 50000.0, "unit": "bytes/sec"},
+        "Network Bandwidth Acceleration": {"level": 2, "metric_key": "net_bw_accel", "healthy_max": 500.0, "critical_threshold": 4000.0, "unit": "Mbps/min²"},
+        "Database Dependencies": {"level": 2, "metric_key": "avg_db_resp_time", "healthy_max": 0.5, "critical_threshold": 5.0, "unit": "ms"},
 
         # --- Level 3: Secondary Metrics ---
         "Context Switches":          {"level": 3, "metric_key": "ctx_switches_factor",  "healthy_max": 1.0,  "critical_threshold": 5.0,  "unit": "× baseline"},
@@ -80,7 +81,7 @@ class ServerDigitalTwin(nn.Module):
 
         # --- Level 5: Log Signals ---
         "System Warnings / OOM Kills":  {"level": 5, "metric_key": "oom_kill_flag",       "healthy_max": 0.0,  "critical_threshold": 1.0,  "unit": "flag"},
-        "App Error Count (5xx Storm)":  {"level": 5, "metric_key": "error_rate_pct",      "healthy_max": 0.1,  "critical_threshold": 1.0,  "unit": "% of requests"},
+        "App Error Count (5xx Storm)":  {"level": 5, "metric_key": "error_rate",      "healthy_max": 0.1,  "critical_threshold": 1.0,  "unit": "% of requests"},
         "Health Check Timeouts":        {"level": 5, "metric_key": "health_check_latency_s", "healthy_max": 1.0, "critical_threshold": 5.0, "unit": "seconds"},
 
         # --- Level 6: Terminal State ---
@@ -100,6 +101,7 @@ class ServerDigitalTwin(nn.Module):
         ("Organic Traffic Surge",        "Database Dependencies",          0.70, False),
         ("Malicious Traffic (DDoS)",     "CPU Utilization",                0.85, False),
         ("Malicious Traffic (DDoS)",     "Network Bandwidth",              0.95, False),
+        ("Malicious Traffic (DDoS)",     "Network Bandwidth Acceleration", 0.95, False),
         ("Malicious Traffic (DDoS)",     "Database Dependencies",          0.60, False),
         ("Bad Code Deployment",          "CPU Utilization",                0.75, False),
         ("Bad Code Deployment",          "Memory Usage",                   0.85, False),
@@ -119,6 +121,7 @@ class ServerDigitalTwin(nn.Module):
         ("Network Bandwidth",            "TCP Retransmits",                0.75, False),
         ("Network Bandwidth",            "Health Check Timeouts",          0.65, False),
         ("Network Bandwidth",            "Connection Pool Depletion",      0.70, False),
+        ("Network Bandwidth Acceleration", "TCP Retransmits",              0.85, False),
         ("Database Dependencies",        "Connection Pool Depletion",      0.85, False),
         ("Database Dependencies",        "Disk I/O & Queue Length",        0.75, False),
 
