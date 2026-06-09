@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EWS Digital Twin — Command Center</title>
+<link rel="stylesheet" href="dashboard.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-icon">⚡</div>
+      <div>
+        <h1>EWS Digital Twin</h1>
+        <p class="subtitle">Self-Calibrating Server Early Warning System</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="status-chip" id="systemStatus">Loading...</div>
+      <div class="date-range" id="dateRange"></div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="failures">Failure Incidents</button>
+    <button class="tab" data-tab="predict">Live Prediction</button>
+    <button class="tab" data-tab="weights">Weight Drift</button>
+  </nav>
+
+  <!-- Tab: Overview -->
+  <section class="panel" id="panel-overview">
+    <div class="stats-row" id="statsRow"></div>
+    <div class="card"><h2>7-Day Telemetry Timeline</h2>
+      <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+    </div>
+    <div class="card"><h2>Failure Events Log</h2>
+      <div id="failureLog"></div>
+    </div>
+  </section>
+
+  <!-- Tab: Failure Incidents -->
+  <section class="panel hidden" id="panel-failures">
+    <div class="failure-selector" id="failureSelector"></div>
+    <div class="card"><h2 id="failureTitle">Select an incident above</h2>
+      <div class="chart-wrap"><canvas id="failureChart"></canvas></div>
+    </div>
+    <div class="card" id="failureNarrative"></div>
+  </section>
+
+  <!-- Tab: Live Prediction -->
+  <section class="panel hidden" id="panel-predict">
+    <div class="predict-grid">
+      <div class="card predict-form">
+        <h2>Inject Live Telemetry</h2>
+        <div class="form-grid">
+          <div class="field"><label>CPU Cores Util.</label><input type="number" id="inp-cpu" value="3.0" step="0.1"><span class="unit">cores</span></div>
+          <div class="field"><label>Memory Util.</label><input type="number" id="inp-mem" value="70" step="1"><span class="unit">%</span></div>
+          <div class="field"><label>Network RX</label><input type="number" id="inp-net" value="48000" step="1000"><span class="unit">B/s</span></div>
+          <div class="field"><label>Net BW Accel</label><input type="number" id="inp-accel" value="3800" step="100"><span class="unit">Mbps/m²</span></div>
+          <div class="field"><label>DB Response Time</label><input type="number" id="inp-db" value="1.0" step="0.1"><span class="unit">ms</span></div>
+          <div class="field"><label>Error Rate</label><input type="number" id="inp-err" value="0.05" step="0.01"><span class="unit">%</span></div>
+        </div>
+        <div class="preset-row">
+          <button class="preset" onclick="loadPreset('healthy')">🟢 Healthy</button>
+          <button class="preset" onclick="loadPreset('ddos')">🔴 DDoS Attack</button>
+          <button class="preset" onclick="loadPreset('memleak')">🟠 Memory Leak</button>
+          <button class="preset" onclick="loadPreset('dblock')">🟡 DB Lockup</button>
+        </div>
+        <button class="btn-predict" onclick="runPrediction()">Run Prediction →</button>
+      </div>
+      <div class="card predict-result" id="predictResult">
+        <h2>Prediction Result</h2>
+        <p class="empty-state">Configure telemetry values and click "Run Prediction"</p>
+      </div>
+    </div>
+    <div class="card" id="simTimelineCard" style="display:none">
+      <h2>60-Minute Fast-Forward Simulation</h2>
+      <div class="chart-wrap"><canvas id="simChart"></canvas></div>
+    </div>
+    <div class="card" id="nodeStressCard" style="display:none">
+      <h2>Causal Graph Node Stress (All 6 Levels)</h2>
+      <div id="nodeStressGrid"></div>
+    </div>
+  </section>
+
+  <!-- Tab: Weight Drift -->
+  <section class="panel hidden" id="panel-weights">
+    <div class="card"><h2>Calibrated Weight Drift Report</h2>
+      <p class="card-subtitle">How the AI adjusted each causal edge from industry-average seeds to match your company's architecture.</p>
+      <div id="weightTable"></div>
+    </div>
+  </section>
+</div>
+<script src="dashboard.js"></script>
+</body>
+</html>
