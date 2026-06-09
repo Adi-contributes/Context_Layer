@@ -1,4 +1,5 @@
 import pandas as pd
+import torch
 from digital_twin import ServerDigitalTwin
 from shadow_replay import ShadowReplay
 
@@ -51,3 +52,7 @@ for entry in drift[:5]:
     print(f"{entry['edge']:55s} {entry['seed_weight']:.3f} -> {entry['current_weight']:.3f} ({entry['drift_pct']:+.1f}%)")
 
 print("\nThe Digital Twin is now perfectly calibrated to your company's infrastructure!")
+
+# 5. Save the calibrated weights so they can be used for live predictions
+torch.save(twin.state_dict(), "calibrated_twin.pth")
+print("Saved calibrated weights to 'calibrated_twin.pth'")
