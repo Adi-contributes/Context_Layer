@@ -296,6 +296,28 @@ for cat in CATEGORIES:
         zorder=1,
     )
 
+# --- Draw hierarchy arrows on the left side (Category to Category) ---
+arrow_x = x_left + 0.5
+for i in range(len(CATEGORIES) - 1):
+    src_cat = CATEGORIES[i]
+    tgt_cat = CATEGORIES[i + 1]
+    
+    src_bot, src_top = get_band_y_bounds(src_cat["levels"])
+    tgt_bot, tgt_top = get_band_y_bounds(tgt_cat["levels"])
+    
+    # Arrow starts slightly inside the source band, to make the tail longer
+    arrow = mpatches.FancyArrowPatch(
+        (arrow_x, src_bot + 0.8), (arrow_x, tgt_top),
+        connectionstyle="arc3,rad=0",
+        color="#63b3ed",  # Theme color matching the causal edges
+        alpha=0.85,
+        arrowstyle="-|>",
+        mutation_scale=45,  # Larger arrows
+        linewidth=3.5,
+        zorder=3
+    )
+    ax.add_patch(arrow)
+
 # --- Draw nodes ---
 nx.draw_networkx_nodes(
     G, pos, ax=ax,
