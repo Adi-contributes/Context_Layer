@@ -273,6 +273,45 @@ async function runPrediction() {
     }
     document.getElementById("nodeStressGrid").innerHTML = gridHtml;
   }
+
+  // Forecast Rendering
+  if (res.forecasts) {
+    let fHtml = `<h2>XGBoost Metric Forecasts</h2>`;
+    const horizons = [20, 240, 1440];
+    const hzNames = {20: "20 Minutes", 240: "4 Hours", 1440: "24 Hours"};
+    
+    for (const hz of horizons) {
+      if (!res.forecasts[hz]) continue;
+      fHtml += `<div style="margin-bottom: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px;">
+        <h3 style="font-size:13px; color:var(--accent); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">+${hzNames[hz]}</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">`;
+      
+      const metrics = [
+        {k: "cpu_cores_utilization", label: "CPU Cores"},
+        {k: "memory_utilization", label: "Memory %"},
+        {k: "net_rx_bytes_per_second", label: "Net RX (B/s)"},
+        {k: "avg_db_resp_time", label: "DB Resp (ms)"},
+        {k: "total_request", label: "Total Req"},
+        {k: "error_rate", label: "Error Rate"}
+      ];
+      
+      for (const m of metrics) {
+        const val = res.forecasts[hz][m.k];
+        let displayVal = "N/A";
+        if (val !== undefined) {
+           if (m.k === "error_rate") displayVal = (val * 100).toFixed(2) + "%";
+           else if (m.k === "net_rx_bytes_per_second" && val > 1000) displayVal = (val / 1000).toFixed(1) + "k";
+           else displayVal = val.toFixed(1);
+        }
+        fHtml += `<div style="font-size:12px; display:flex; justify-content:space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
+            <span style="color:var(--text-secondary);">${m.label}</span>
+            <span style="font-family:'JetBrains Mono', monospace; font-weight: 500; color:var(--text-primary);">${displayVal}</span>
+          </div>`;
+      }
+      fHtml += `</div></div>`;
+    }
+    document.getElementById("predictForecast").innerHTML = fHtml;
+  }
 }
 
 // ── LOAD WEIGHTS ──

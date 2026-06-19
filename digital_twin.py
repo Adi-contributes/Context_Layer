@@ -26,6 +26,7 @@ import torch
 import torch.nn as nn
 import networkx as nx
 import copy
+import math
 
 
 class ServerDigitalTwin(nn.Module):
@@ -290,24 +291,32 @@ class ServerDigitalTwin(nn.Module):
     # RAW METRIC → STRESS SCORE CONVERSION
     # =====================================================================
     def _raw_to_stress(self, node_name: str, raw_value: float) -> float:
-        """
-        Convert a raw metric value to a stress score between 0.0 and 1.0.
-
-        Uses the node's healthy_max and critical_threshold:
-        - Below healthy_max → 0.0
-        - Above critical_threshold → 1.0
-        - Between → linear interpolation
-        """
         config = self.NODE_CONFIG[node_name]
         h = config["healthy_max"]
         c = config["critical_threshold"]
+        curve = config.get("stress_curve", "linear")  # default keeps current behavior
 
+        if not math.isfinite(raw_value):
+            return 0.0
+        if c <= h:                       # degenerate config guard
+            return 1.0 if raw_value > h else 0.0
         if raw_value <= h:
             return 0.0
-        elif raw_value >= c:
+        if raw_value >= c:
             return 1.0
+
+        ratio = (raw_value - h) / (c - h)  # normalized 0..1 position in the ramp
+
+        if curve == "linear":
+            return ratio
+        elif curve == "convex":            # disk, memory, pools — danger near the top
+            return ratio ** 2.5
+        elif curve == "concave":           # early-warning signals
+            return ratio ** 0.5
+        elif curve == "log":               # latency, error rate — order-of-magnitude
+            return math.log1p(ratio * (math.e - 1))  # maps 0→0, 1→1, concave
         else:
-            return (raw_value - h) / (c - h)
+            return ratio
 
     # =====================================================================
     # TELEMETRY → OBSERVED STRESS TENSOR

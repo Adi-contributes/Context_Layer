@@ -12,6 +12,7 @@ import pandas as pd
 import torch
 import json
 from digital_twin import ServerDigitalTwin
+from metric_forecaster import MetricForecaster
 
 app = Flask(__name__)
 CORS(app)
@@ -31,6 +32,13 @@ try:
 except FileNotFoundError:
     print("WARNING: calibrated_twin.pth not found — using seed weights.")
 
+print("Loading MetricForecaster...")
+try:
+    forecaster = MetricForecaster.load("models/forecaster")
+    print(f"Loaded forecaster with {len(forecaster.models)} models.")
+except Exception as e:
+    print(f"WARNING: forecaster not found or error loading: {e}")
+    forecaster = None
 
 # ---------------------------------------------------------------------------
 # Helper: Run the twin on a single telemetry row and return full state
@@ -176,6 +184,25 @@ def predict():
             "level": cfg["level"],
         }
 
+    # Run XGBoost forecaster
+    forecast_results = None
+    if forecaster is not None:
+        try:
+            # We need recent history. Take the last 60 rows from our dataset.
+            recent_history = df.tail(60).copy()
+            
+            # Apply the injected "Live" telemetry to the entire 60-minute history
+            # to simulate a steady state, so rolling averages/lags fully register it.
+            for k, v in telemetry.items():
+                if k in recent_history.columns:
+                    recent_history[k] = v
+                    
+            # Generate the forecasts
+            forecast_results = forecaster.forecast(recent_history)
+        except Exception as e:
+            print(f"Error running forecaster: {e}")
+            forecast_results = None
+
     return jsonify({
         "will_fail": prediction["will_fail"],
         "minutes_to_failure": prediction["minutes_to_failure"],
@@ -184,6 +211,7 @@ def predict():
         "root_cause_path": prediction["root_cause_path"],
         "simulation_timeline": prediction["simulation_timeline"],
         "node_stresses": node_stresses,
+        "forecasts": forecast_results,
     })
 
 
