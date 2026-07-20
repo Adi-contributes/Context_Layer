@@ -15,7 +15,21 @@ from digital_twin import ServerDigitalTwin
 from metric_forecaster import MetricForecaster
 
 app = Flask(__name__)
-CORS(app)
+
+# ---------------------------------------------------------------------------
+# CORS — explicitly scoped to localhost dev origins only.
+# DO NOT use CORS(app) bare — that defaults to Access-Control-Allow-Origin: *
+# which allows any website's JS to call this API.
+#
+# For production: replace the list below with your actual dashboard domain,
+# e.g. ["https://lighthouse.incedo.com"]
+# ---------------------------------------------------------------------------
+CORS(
+    app,
+    origins=["http://localhost:5050", "http://127.0.0.1:5050", "null"],  # "null" covers file:// origin
+    methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 # ---------------------------------------------------------------------------
 # Load data and model once at startup

@@ -1,0 +1,2 @@
+Test Minutes,Outage Minutes,Events,Alerts,TP,FP,FN,Minute Recall,Window Recall,Precision,Lead Avg,Lead Median,Lead Max,Lead Min,Lead Std,MTTD (min),EWR@5,EWR@10,EWR@15
+21600,17,12,1290,11,1279,6,0.6471,0.5833,0.0085,23.12,24.5,30,8,6.92,0.0,0.667,0.583,0.583

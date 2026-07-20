@@ -49,7 +49,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
-from sklearn.preprocessing import RobustScaler
+from sklearn.preprocessing import MinMaxScaler
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 logger = logging.getLogger(__name__)
@@ -84,7 +84,7 @@ EPOCHS = 80
 BATCH_SIZE = 64
 LEARNING_RATE = 1e-3
 TRAIN_SPLIT = 0.8          # fraction of normal data used for training
-ANOMALY_SIGMA = 3.0        # threshold = mean + ANOMALY_SIGMA * std
+ANOMALY_SIGMA = 6.0        # threshold = mean + ANOMALY_SIGMA * std
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -203,15 +203,15 @@ class LSTMAutoencoder(nn.Module):
 
 def load_and_preprocess(
     csv_path: str = "datasets/ews_telemetry_dataset.csv",
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray, RobustScaler]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, MinMaxScaler]:
     """
     Load the telemetry CSV file and return scaled arrays.
 
     Returns:
-        normal_data:  (N_normal, 9) scaled values for Outage_Flag == 0
+        normal_data:  (N_normal, 9) scaled values for Outage_Flag == 0 (cleaned)
         all_data:     (N_all, 9) scaled values for the full dataset
         outage_flags: (N_all,) binary labels (for evaluation ONLY)
-        scaler:       fitted RobustScaler for inverse-transforming later
+        scaler:       fitted MinMaxScaler for inverse-transforming later
     """
     df = pd.read_csv(csv_path, parse_dates=["Timestamp"])
     df = df.sort_values("Timestamp").reset_index(drop=True)
@@ -220,28 +220,30 @@ def load_and_preprocess(
     raw = df[METRICS].values.astype(np.float64)
 
     # ---- log1p transform ----
-    # Several metrics have extreme skew with zero IQR:
-    #   net_rx_bytes_per_second:  0 at 75th pctile, max 100M
-    #   avg_db_resp_time:         0 at 75th pctile, max ~5000
-    #   net_errors_per_second:    0 at 75th pctile, max 5000
-    # RobustScaler alone can't fix this (IQR=0 → scale=1 → raw values
-    # dominate the loss at ~34 billion).  log1p compresses the dynamic
-    # range so all features contribute equally.
     log_transformed = np.log1p(raw)
 
-    # ---- Scaling ----
-    # After log1p, RobustScaler works correctly because features now
-    # have meaningful IQR values.
-    scaler = RobustScaler()
-    scaled_all = scaler.fit_transform(log_transformed)
+    # Define normal mask: Outage_Flag == 0 AND no extreme spikes
+    # Filtering outliers ensures the autoencoder trains only on healthy states.
+    normal_mask = (
+        (df["Outage_Flag"] == 0) & 
+        (df["error_rate"] < 0.01) & 
+        (df["avg_db_resp_time"] < 100) & 
+        (df["latency_percentile99"] < 100)
+    ).values
 
-    # Normal data = everything EXCEPT outage rows
-    normal_mask = outage_flags == 0
+    # ---- Scaling ----
+    # Fit MinMaxScaler ONLY on clean normal data to prevent outlier compression,
+    # then transform the entire dataset.
+    scaler = MinMaxScaler()
+    scaler.fit(log_transformed[normal_mask])
+    scaled_all = scaler.transform(log_transformed)
+
     scaled_normal = scaled_all[normal_mask]
 
     print(f"[DATA] Total rows: {len(df)}")
-    print(f"[DATA] Normal rows (Outage_Flag=0): {normal_mask.sum()}")
-    print(f"[DATA] Outage rows (Outage_Flag=1): {(~normal_mask).sum()}")
+    print(f"[DATA] Cleaned Normal rows: {len(scaled_normal)}")
+    print(f"[DATA] Outage rows (Outage_Flag=1): {(outage_flags == 1).sum()}")
+    print(f"[DATA] Outliers removed from training: {(df['Outage_Flag'] == 0).sum() - len(scaled_normal)}")
     print(f"[DATA] Features: {len(METRICS)}")
 
     return scaled_normal, scaled_all, outage_flags, scaler
@@ -557,7 +559,7 @@ if __name__ == "__main__":
     torch.save({
         "model_state_dict": model.state_dict(),
         "threshold": threshold,
-        "scaler_center": scaler.center_,
+        "scaler_min": scaler.min_,
         "scaler_scale": scaler.scale_,
         "metrics": METRICS,
         "window_size": WINDOW_SIZE,
